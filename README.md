@@ -97,3 +97,44 @@ php_fastcgi unix//var/run/php/php-fpm.sock {
     env REMOTE_USER super@super.nl
 }
 ```
+
+# Database restore
+After restoring a database backup (for example on another server), run the
+migrations:
+```
+bin/console doctrine:migrations:status
+bin/console doctrine:migrations:migrate
+```
+If `status` shows the first migration (`Version20230316140730`) as new while
+its tables already exist, mark it as done first with
+`bin/console doctrine:migrations:version "DoctrineMigrations\Version20230316140730" --add`.
+
+The view `realm_signing_user` (the "User accounts" page) needs special
+attention. A view normally runs with the rights of the database account that
+created it (its `DEFINER`). If that account does not exist on the new server,
+every query on the view fails with `1045 Access denied` and the "User
+accounts" page shows an internal error, while the rest of the application
+works. Migration `Version20261215120000` recreates the view with
+`SQL SECURITY INVOKER`, so it runs with the rights of the user querying it.
+If the application's database user is not allowed to create views, run this
+once as a database administrator:
+```sql
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW realm_signing_user AS
+  SELECT requester, realm, COUNT(sub) AS accounts, COUNT(revoked) AS closed_accounts,
+         MIN(issued) AS first_issued, MAX(expires) AS last_valid
+  FROM realm_signing_log GROUP BY requester, realm;
+```
+
+The view is computed from `realm_signing_log` on every query. Migration
+`Version20261215130000` adds the index `idx_realm_signing_user` on
+(`requester`, `realm`, `issued`, `expires`, `revoked`, `sub`), which makes the
+"User accounts" page about 5 times faster (tested with 300,000 certificates).
+The index must contain all these columns: without one of them it is slower
+than no index at all. If the application's database user cannot create
+indexes, run as a database administrator:
+```sql
+CREATE INDEX IF NOT EXISTS idx_realm_signing_user
+  ON realm_signing_log (requester, realm, issued, expires, revoked, sub);
+```
+Mark migrations you applied by hand as done with
+`bin/console doctrine:migrations:version "DoctrineMigrations\<name>" --add`.

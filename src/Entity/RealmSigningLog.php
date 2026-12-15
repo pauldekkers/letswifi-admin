@@ -20,6 +20,8 @@ use function in_array;
 use function str_replace;
 
 #[ORM\Entity(repositoryClass: RealmSigningLogRepository::class)]
+// Covering index for the realm_signing_user view, see Version20261215130000
+#[ORM\Index(name: 'idx_realm_signing_user', columns: ['requester', 'realm', 'issued', 'expires', 'revoked', 'sub'])]
 class RealmSigningLog
 {
     public const USAGE_CLIENT = 'client';
