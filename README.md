@@ -2,6 +2,8 @@
 
 The Lets's wifi admin panel is a frontend panel where eduroam administrators can manage signed in users and configure realms. 
 
+This portal is deprecated, in favor of the admin functionalities in the new letswifi-portal. It receives limited maintenance for legacy deployments.
+
 ## Prerequisites
 
 - [Docker](https://docs.docker.com/engine/install/)
