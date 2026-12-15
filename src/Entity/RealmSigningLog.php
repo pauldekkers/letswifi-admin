@@ -22,6 +22,9 @@ use function str_replace;
 #[ORM\Entity(repositoryClass: RealmSigningLogRepository::class)]
 // Covering index for the realm_signing_user view, see Version20261215130000
 #[ORM\Index(name: 'idx_realm_signing_user', columns: ['requester', 'realm', 'issued', 'expires', 'revoked', 'sub'])]
+// Hiding long-expired accounts and sorting on expires, see Version20261215140000
+#[ORM\Index(name: 'idx_realm_signing_log_expires', columns: ['expires'])]
+#[ORM\Index(name: 'idx_realm_signing_log_realm_expires', columns: ['realm', 'expires'])]
 class RealmSigningLog
 {
     public const USAGE_CLIENT = 'client';

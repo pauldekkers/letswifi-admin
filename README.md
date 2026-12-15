@@ -136,5 +136,16 @@ indexes, run as a database administrator:
 CREATE INDEX IF NOT EXISTS idx_realm_signing_user
   ON realm_signing_log (requester, realm, issued, expires, revoked, sub);
 ```
+
+The "Pseudo accounts" and "User accounts" pages hide accounts that expired
+more than 6 months ago. Migration `Version20261215140000` adds the indexes
+`idx_realm_signing_log_expires` (`expires`) and
+`idx_realm_signing_log_realm_expires` (`realm`, `expires`) for this; without
+them the "Pseudo accounts" page reads every row and takes seconds instead of
+milliseconds. By hand:
+```sql
+CREATE INDEX IF NOT EXISTS idx_realm_signing_log_expires ON realm_signing_log (expires);
+CREATE INDEX IF NOT EXISTS idx_realm_signing_log_realm_expires ON realm_signing_log (realm, expires);
+```
 Mark migrations you applied by hand as done with
 `bin/console doctrine:migrations:version "DoctrineMigrations\<name>" --add`.
