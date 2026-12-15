@@ -15,7 +15,6 @@ use App\Controller\Admin\Helper\RealmHelper;
 use App\Controller\Admin\Helper\RealmSigningUserHelper;
 use App\Entity\Contact;
 use App\Entity\RealmSigningUser;
-use App\Security\SamlBundle\Identity;
 use Doctrine\ORM\QueryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
@@ -137,7 +136,7 @@ class RealmSigningUserCrudController extends AbstractCrudController
 
         if (
             $this->getUser() !== null &&
-            ($this->getUser() instanceof Contact || $this->getUser() instanceof Identity)
+            $this->getUser() instanceof Contact
         ) {
             return $this->indexQueryBuilderHelper->buildRealmQuery(
                 $queryBuilder,

@@ -34,13 +34,10 @@ nelmio_security:
 
     csp:
         compat_headers: false
-        report_endpoint:
-            log_channel: security
         enforce:
             level1_fallback: false
             browser_adaptive:
                 enabled: false
-            report-uri: '%router.request_context.base_url%/nelmio/csp/report'
             default-src:
                 - 'none'
             base-uri:

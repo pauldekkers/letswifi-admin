@@ -54,11 +54,44 @@ The application is now up and running and can be accessed at
 [https://ibuildings.localhost/](https://ibuildings.localhost). Note that in development the `index.php`
 front controller is used automatically, so you don't have to include `/index.php/` in the URLs.
 
-To get started with a default user with all admin rights (user: super@super.nl, password: super) load the following fixture into the contact table:
+To get started with a default user with all admin rights (user id: super@super.nl) load the following fixture into the contact table:
 ```
 docker compose exec app sh -c 'bin/console --env=dev --append doctrine:fixtures:load'
 ```
 
 # Security
-For development, make sure that the main firewall is active (commented out by
-default in security.yaml)
+Authentication is not done by the application itself. The web server in front
+of it must authenticate the user (we use the Shibboleth SP, `mod_shib`) and pass
+the user's identifier in the `REMOTE_USER` server variable. Symfony's
+`remote_user` authenticator looks that value up in the `userId` column of the
+`contact` table; unknown users get a 401.
+
+Example Apache configuration:
+
+```apache
+<Location />
+    AuthType shibboleth
+    ShibRequestSetting requireSession true
+    Require shib-session
+    # Fill REMOTE_USER with eduPersonPrincipalName (as mapped in attribute-map.xml)
+    ShibUseHeaders Off
+</Location>
+```
+
+and in `shibboleth2.xml` make sure `REMOTE_USER` contains the attribute that
+matches `contact.userId`, e.g. `<ApplicationDefaults REMOTE_USER="eppn" ...>`.
+
+`/logout` clears the Symfony session and then redirects to `LOGOUT_TARGET`
+(default `/Shibboleth.sso/Logout`) so the SP session ends as well.
+
+## Local development
+There is no Shibboleth SP in the development containers. To log in locally, set
+`REMOTE_USER` yourself in your local copy of `docker/caddy/Caddyfile` (do not
+commit this):
+
+```
+php_fastcgi unix//var/run/php/php-fpm.sock {
+    trusted_proxies private_ranges
+    env REMOTE_USER super@super.nl
+}
+```

@@ -12,7 +12,6 @@ namespace App\Security\Voter;
 
 use App\Entity\Contact;
 use App\Entity\Realm;
-use App\Security\SamlBundle\Identity;
 use LogicException;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
@@ -56,7 +55,7 @@ class RealmVoter extends Voter
 
     private function canEditRealm(Realm $realm, UserInterface $user): bool
     {
-        if (!$user instanceof Identity && !$user instanceof Contact) {
+        if (!$user instanceof Contact) {
             return false;
         }
 

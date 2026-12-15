@@ -13,7 +13,6 @@ namespace App\Controller\Admin\Helper;
 use App\Entity\Contact;
 use App\Entity\Realm;
 use App\Repository\RealmRepository;
-use App\Security\SamlBundle\Identity;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 use function count;
@@ -43,7 +42,7 @@ class RealmHelper
     /** @return array<string> */
     public function getUserRealms(UserInterface $user): array
     {
-        if (!($user instanceof Contact || $user instanceof Identity)) {
+        if (!$user instanceof Contact) {
             return [];
         }
 

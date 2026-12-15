@@ -12,7 +12,6 @@ namespace App\Security\Voter;
 
 use App\Entity\Contact;
 use App\Entity\RealmSigningLog;
-use App\Security\SamlBundle\Identity;
 use LogicException;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
@@ -54,7 +53,7 @@ class RealmSigningLogVoter extends Voter
 
     private function canEdit(RealmSigningLog $realmSigningLog, UserInterface $user): bool
     {
-        if (!$user instanceof Identity && !$user instanceof Contact) {
+        if (!$user instanceof Contact) {
             return false;
         }
 

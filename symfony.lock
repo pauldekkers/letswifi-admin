@@ -121,9 +121,6 @@
             "phpcs.xml.dist"
         ]
     },
-    "surfnet/stepup-saml-bundle": {
-        "version": "dev-feature/support-sf6-dependencies"
-    },
     "symfony/console": {
         "version": "6.2",
         "recipe": {

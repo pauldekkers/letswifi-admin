@@ -126,7 +126,7 @@ class DashboardController extends AbstractDashboardController
     /** @throws Exception */
     private function countRealms(): int
     {
-        if (! $this->getUser() instanceof UserInterface) {
+        if (! $this->getUser() instanceof Contact) {
             return 0;
         }
 
@@ -137,7 +137,7 @@ class DashboardController extends AbstractDashboardController
 
     private function countPseudoAccounts(): int
     {
-        if (! $this->getUser() instanceof UserInterface) {
+        if (! $this->getUser() instanceof Contact) {
             return 0;
         }
 
@@ -148,7 +148,7 @@ class DashboardController extends AbstractDashboardController
 
     private function countUsers(): int
     {
-        if (! $this->getUser() instanceof UserInterface) {
+        if (! $this->getUser() instanceof Contact) {
             return 0;
         }
 

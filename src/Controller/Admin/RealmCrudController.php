@@ -13,7 +13,6 @@ namespace App\Controller\Admin;
 use App\Controller\Admin\Helper\IndexQueryBuilderHelper;
 use App\Entity\Contact;
 use App\Entity\Realm;
-use App\Security\SamlBundle\Identity;
 use Doctrine\ORM\QueryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
@@ -83,7 +82,7 @@ class RealmCrudController extends AbstractCrudController
 
         if (
             $this->getUser() !== null &&
-            ($this->getUser() instanceof Contact || $this->getUser() instanceof Identity)
+            $this->getUser() instanceof Contact
         ) {
             return $this->indexQueryBuilderHelper->buildRealmQuery(
                 $queryBuilder,

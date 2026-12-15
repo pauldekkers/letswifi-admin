@@ -8,8 +8,6 @@ security:
             entity:
                 class: App\Entity\Contact
                 property: userId
-        saml-provider:
-            id: App\Security\SamlBundle\Authentication\SamlProvider
 
     role_hierarchy:
         ROLE_ADMIN: ROLE_USER
@@ -20,28 +18,21 @@ security:
             pattern: ^/(_(profiler|wdt)|css|images|js)/
             security: false
 
-        saml_based:
-            custom_authenticators:
-                - Surfnet\SamlBundle\Security\Authentication\SamlAuthenticator
-#        Use main for local development purposes
-#        main:
-#            lazy: true
-#            provider: users
-#
-#            form_login:
-#                 "app_login" is the name of the route created previously
-#                login_path: app_login
-#                check_path: app_login
-#                enable_csrf: true
-#            logout:
-#                path: app_logout
-                # where to redirect after logout
-                # target: app_any_route
-            # activate different ways to authenticate
-            # https://symfony.com/doc/current/security.html#the-firewall
-
-            # https://symfony.com/doc/current/security/impersonating_user.html
-            # switch_user: true
+        # Authentication is delegated to the web server (Apache + mod_shib /
+        # Shibboleth SP). It must protect the application and pass the
+        # authenticated user's identifier (e.g. eduPersonPrincipalName) in the
+        # REMOTE_USER server variable. The value is matched against
+        # Contact::userId.
+        main:
+            provider: users
+            remote_user:
+                provider: users
+                user: REMOTE_USER
+            logout:
+                path: app_logout
+                # Also end the Shibboleth SP session, otherwise the user is
+                # logged straight back in on the next request.
+                target: '%env(LOGOUT_TARGET)%'
 
     # Easy way to control access for large sections of your site
     # Note: Only the *first* access control that matches will be used
