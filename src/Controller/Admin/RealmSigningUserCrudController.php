@@ -133,6 +133,7 @@ class RealmSigningUserCrudController extends AbstractCrudController
         FilterCollection $filters,
     ): QueryBuilder {
         $queryBuilder = parent::createIndexQueryBuilder($searchDto, $entityDto, $fields, $filters);
+        $queryBuilder = $this->indexQueryBuilderHelper->hideLongExpired($queryBuilder, 'lastValid');
 
         if (
             $this->getUser() !== null &&

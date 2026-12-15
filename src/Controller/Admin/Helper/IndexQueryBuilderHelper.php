@@ -12,12 +12,17 @@ namespace App\Controller\Admin\Helper;
 
 use App\Entity\Realm;
 use App\Entity\RealmContact;
+use DateTime;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\QueryBuilder;
 
 use function in_array;
 
 class IndexQueryBuilderHelper
 {
+    /** Accounts that expired longer ago than this are not shown. */
+    public const HIDE_EXPIRED_AFTER = '6 months';
+
     public function __construct()
     {
     }
@@ -39,5 +44,19 @@ class IndexQueryBuilderHelper
             ->setParameter('id', $userId);
 
         return $queryBuilder;
+    }
+
+    /**
+     * Leave out rows where $field (a date) is more than HIDE_EXPIRED_AFTER in
+     * the past, like SQL "$field > NOW() - INTERVAL 6 MONTH". DQL has no
+     * INTERVAL, so the cutoff is calculated here.
+     */
+    public function hideLongExpired(QueryBuilder $queryBuilder, string $field): QueryBuilder
+    {
+        $alias = $queryBuilder->getRootAliases()[0];
+
+        return $queryBuilder
+            ->andWhere($alias . '.' . $field . ' > :expiredCutoff')
+            ->setParameter('expiredCutoff', new DateTime('-' . self::HIDE_EXPIRED_AFTER), Types::DATETIME_MUTABLE);
     }
 }
