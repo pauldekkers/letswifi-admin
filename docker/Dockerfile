@@ -15,7 +15,7 @@ FROM caddy:2.6-builder-alpine AS symfony_caddy_builder
 RUN xcaddy build
 
 # "php" stage
-FROM php:8.2-fpm-alpine AS symfony_php
+FROM php:8.4-fpm-alpine AS symfony_php
 
 ENV APP_ENV=prod
 
