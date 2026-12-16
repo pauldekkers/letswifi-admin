@@ -31,7 +31,7 @@ class SaveRealmCommand
     private array $networkProfiles = [];
 
     /** @var array<int, NetworkProfile>  */
-    private array $selectedNetworkProfiles;
+    private array $selectedNetworkProfiles = [];
 
     private CA $ca;
 
@@ -113,7 +113,7 @@ class SaveRealmCommand
     /** @param array<RealmNetworkProfile> $networkProfiles */
     public function setSelectedNetworkProfiles(array $networkProfiles): self
     {
-        unset($this->selectedNetworkProfiles);
+        $this->selectedNetworkProfiles = [];
         foreach ($networkProfiles as $networkProfile) {
             $this->selectedNetworkProfiles[$networkProfile->getId()] = $networkProfile;
         }
@@ -124,7 +124,7 @@ class SaveRealmCommand
     /** @param array<RealmNetworkProfile> $realmNetworkProfiles */
     public function setNetworkProfilesByRealmNetworkProfiles(array $realmNetworkProfiles): self
     {
-        unset($this->selectedNetworkProfiles);
+        $this->selectedNetworkProfiles = [];
         foreach ($realmNetworkProfiles as $realmNetworkProfile) {
             if ($realmNetworkProfile->getNetworkProfile() === null) {
                 continue;

@@ -104,10 +104,7 @@ class RealmCrudController extends AbstractCrudController
 
         $url = $this->adminUrlGenerator->setRoute(
             'app_realm',
-            [
-                'entityId' => $entity->getRealm(),
-                'referrer' => $context->getReferrer(),
-            ],
+            ['entityId' => $entity->getRealm()],
         )->generateUrl();
 
         return $this->redirect($url);

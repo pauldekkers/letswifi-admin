@@ -13,8 +13,12 @@ namespace App\Controller;
 use App\Application\Command\SaveRealmCommand;
 use App\Application\CommandHandler\SaveRealmCommandHandler;
 use App\Application\Factory\SaveRealmCommandFactory;
+use App\Controller\Admin\RealmCrudController;
 use App\Form\Entity\RealmType;
 use App\Repository\RealmRepository;
+use App\Security\Voter\RealmVoter;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -24,6 +28,7 @@ use Symfony\Component\Routing\Annotation\Route;
 use function array_key_exists;
 use function is_array;
 use function is_string;
+use function str_starts_with;
 
 class RealmController extends AbstractController
 {
@@ -32,6 +37,7 @@ class RealmController extends AbstractController
         private readonly SaveRealmCommandFactory $saveRealmCommandFactory,
         private readonly RealmRepository $realmRepository,
         private readonly SaveRealmCommandHandler $saveRealmCommandHandler,
+        private readonly AdminUrlGenerator $adminUrlGenerator,
     ) {
     }
 
@@ -40,13 +46,15 @@ class RealmController extends AbstractController
         Request $request,
     ): Response {
         $entityId = $this->getRouteParameter($request, 'entityId');
-        $referrer = $this->getRouteParameter($request, 'referrer');
+        $referrer = $this->getReturnUrl($this->getRouteParameter($request, 'referrer'));
 
-        $entity = $this->realmRepository->find($entityId);
-
-        if (!$this->isGranted('ROLE_ADMIN') || $entityId === '' || $referrer === '' || $entity === null) {
+        $entity = $entityId === '' ? null : $this->realmRepository->find($entityId);
+        if ($entity === null) {
             return $this->redirect($referrer);
         }
+
+        // Only super admins and the admins of this realm (RealmVoter)
+        $this->denyAccessUnlessGranted(RealmVoter::EDIT, $entity);
 
         $realmCommand = $this->saveRealmCommandFactory->buildRealmCommandByRealm($entity);
 
@@ -72,6 +80,28 @@ class RealmController extends AbstractController
             'form' => $form->createView(),
             'title' => 'Realm',
         ]);
+    }
+
+    /**
+     * Where to go after saving or cancelling: the given referrer if it is a
+     * page on this site, otherwise the realm list. EasyAdmin no longer adds a
+     * referrer to its URLs, and a full URL must not be followed (that would
+     * be an open redirect).
+     */
+    private function getReturnUrl(string $referrer): string
+    {
+        $isLocalPath = str_starts_with($referrer, '/')
+            && !str_starts_with($referrer, '//')
+            && !str_starts_with($referrer, '/\\');
+        if ($isLocalPath) {
+            return $referrer;
+        }
+
+        return $this->adminUrlGenerator
+            ->unsetAll()
+            ->setController(RealmCrudController::class)
+            ->setAction(Action::INDEX)
+            ->generateUrl();
     }
 
     private function getRouteParameter(Request $request, string $parameterName): string
