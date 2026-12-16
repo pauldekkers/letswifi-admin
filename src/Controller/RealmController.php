@@ -16,7 +16,6 @@ use App\Application\Factory\SaveRealmCommandFactory;
 use App\Controller\Admin\RealmCrudController;
 use App\Form\Entity\RealmType;
 use App\Repository\RealmRepository;
-use App\Security\Voter\RealmVoter;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -24,12 +23,15 @@ use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 use function array_key_exists;
 use function is_array;
 use function is_string;
 use function str_starts_with;
 
+// Super admins only, like the Configuration menu
+#[IsGranted('ROLE_SUPER_ADMIN')]
 class RealmController extends AbstractController
 {
     public function __construct(
@@ -52,9 +54,6 @@ class RealmController extends AbstractController
         if ($entity === null) {
             return $this->redirect($referrer);
         }
-
-        // Only super admins and the admins of this realm (RealmVoter)
-        $this->denyAccessUnlessGranted(RealmVoter::EDIT, $entity);
 
         $realmCommand = $this->saveRealmCommandFactory->buildRealmCommandByRealm($entity);
 

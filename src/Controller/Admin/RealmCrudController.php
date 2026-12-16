@@ -27,7 +27,10 @@ use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
+// Super admins only: the whole page, not just the menu item
+#[IsGranted('ROLE_SUPER_ADMIN')]
 class RealmCrudController extends AbstractCrudController
 {
     public function __construct(

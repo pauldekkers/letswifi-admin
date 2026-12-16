@@ -18,7 +18,10 @@ use EasyCorp\Bundle\EasyAdminBundle\Contracts\Field\FieldInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
+// Super admins only: the whole page, not just the menu item
+#[IsGranted('ROLE_SUPER_ADMIN')]
 class RealmHelpdeskCrudController extends AbstractCrudController
 {
     public function __construct()
