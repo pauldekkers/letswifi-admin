@@ -49,7 +49,7 @@ class ContactCrudController extends AbstractCrudController
         return [
             TextField::new('userId')
                 ->setLabel('User ID')
-                ->setHelp('As Shibboleth sends it in REMOTE_USER, e.g. the eduPersonPrincipalName user@example.org'),
+                ->setHelp('the eduPersonPrincipalName'),
             TextField::new('nameId')
                 ->setLabel('Name')
                 ->setRequired(false)
