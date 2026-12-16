@@ -19,10 +19,8 @@ class AppFixtures extends Fixture
     public function load(ObjectManager $manager): void
     {
         $superAdmin = new Contact();
-        $superAdmin->setNameId('super');
-        $superAdmin->setDisplayName('Super');
         $superAdmin->setUserId('super@super.nl');
-        $superAdmin->setPassword('$2y$13$zQb6nVLleImMZgvrDXyVk.v7Wdwn9IsaA/O.Rceci2ipIAYfrS6M6');
+        $superAdmin->setNameId('Super');
         $superAdmin->setSuperAdmin(true);
 
         $manager->persist($superAdmin);

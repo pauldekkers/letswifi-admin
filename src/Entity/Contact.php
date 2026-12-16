@@ -8,30 +8,33 @@ use App\Repository\ContactRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
-use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 use function count;
 
 #[ORM\Entity(repositoryClass: ContactRepository::class)]
-class Contact implements UserInterface, PasswordAuthenticatedUserInterface
+class Contact implements UserInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private int $id;
 
+    // Optional name of the admin; '' when not filled in.
     #[ORM\Column(length: 150)]
-    private string $nameId;
+    private string $nameId = '';
 
+    // Not used anymore (left from the SAML login); the column is kept, empty.
     #[ORM\Column(length: 255)]
-    private string $displayName;
+    private string $displayName = '';
 
     #[ORM\Column(length: 255)]
     private string $userId;
 
+    // Not used: admins log in through Shibboleth (REMOTE_USER), not with a
+    // password. The column is kept, empty, for existing databases.
     #[ORM\Column(length: 255)]
-    private string $password;
+    private string $password = '';
 
     #[ORM\Column]
     private bool $superAdmin;
