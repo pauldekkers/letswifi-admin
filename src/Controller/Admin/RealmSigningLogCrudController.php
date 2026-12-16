@@ -15,6 +15,7 @@ use App\Controller\Admin\Helper\RealmHelper;
 use App\Controller\Admin\Helper\RealmSigningLogHelper;
 use App\Entity\Contact;
 use App\Entity\RealmSigningLog;
+use App\Repository\RealmSigningLogRepository;
 use Doctrine\ORM\QueryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
@@ -37,15 +38,26 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\ChoiceFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\DateTimeFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\TextFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Exception;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 class RealmSigningLogCrudController extends AbstractCrudController
 {
+    private const REVOKE_TOKEN = 'revoke-realm-signing-log';
+
+    /** EasyAdmin's token for a batch action: 'ea-batch-action-' + action name + '-' + entity class */
+    private const BATCH_REVOKE       = 'revoke batch';
+    private const BATCH_REVOKE_TOKEN = 'ea-batch-action-' . self::BATCH_REVOKE . '-' . RealmSigningLog::class;
+
     public function __construct(
         private readonly RealmHelper $realmHelper,
         private readonly RealmSigningLogHelper $realmSigningLogHelper,
         private readonly IndexQueryBuilderHelper $indexQueryBuilderHelper,
+        private readonly RealmSigningLogRepository $realmSigningLogRepository,
+        private readonly AdminUrlGenerator $adminUrlGenerator,
+        private readonly CsrfTokenManagerInterface $csrfTokenManager,
     ) {
     }
 
@@ -57,7 +69,9 @@ class RealmSigningLogCrudController extends AbstractCrudController
     public function configureCrud(Crud $crud): Crud
     {
         return $crud
-            ->setEntityPermission('ROLE_ADMIN')
+            // Checked per row by RealmSigningLogVoter: realm admins only see
+            // (and open) accounts of their own realms
+            ->setEntityPermission('edit')
             ->setDefaultSort(['expires' => 'DESC'])
             ->setPageTitle('index', 'PseudoAccounts');
     }
@@ -89,7 +103,15 @@ class RealmSigningLogCrudController extends AbstractCrudController
     public function configureActions(Actions $actions): Actions
     {
         $revoke = Action::new('revoke', 'Revoke')
-                ->linkToCrudAction('revokeRealmSigningLog')
+                // A link with a CSRF token, so another site cannot make an
+                // admin's browser revoke accounts
+                ->linkToUrl(fn (RealmSigningLog $entity): string => $this->adminUrlGenerator
+                    ->unsetAll()
+                    ->setController(self::class)
+                    ->setAction('revokeRealmSigningLog')
+                    ->setEntityId($entity->getSerial())
+                    ->set('csrfToken', $this->csrfTokenManager->getToken(self::REVOKE_TOKEN)->getValue())
+                    ->generateUrl())
                 ->addCssClass('confirm-action')
                 ->setHtmlAttributes([
                     'data-bs-toggle' => 'modal',
@@ -105,7 +127,7 @@ class RealmSigningLogCrudController extends AbstractCrudController
             ->disable(Action::DELETE)
             ->add(Crud::PAGE_INDEX, $revoke)
             ->add(Crud::PAGE_INDEX, Action::DETAIL)
-            ->addBatchAction(Action::new('revoke batch', 'Revoke batch')
+            ->addBatchAction(Action::new(self::BATCH_REVOKE, 'Revoke batch')
             ->linkToCrudAction('revokeRealmSigningLogBatch')
             ->addCssClass('btn btn-primary')
             ->setIcon('fa fa-user-check'));
@@ -157,6 +179,10 @@ class RealmSigningLogCrudController extends AbstractCrudController
      */
     public function revokeRealmSigningLog(AdminContext $context): Response
     {
+        if (!$this->isCsrfTokenValid(self::REVOKE_TOKEN, (string) $context->getRequest()->query->get('csrfToken'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token');
+        }
+
         $entity = $context->getEntity()->getInstance();
         $this->denyAccessUnlessGranted('edit', $entity);
 
@@ -174,7 +200,24 @@ class RealmSigningLogCrudController extends AbstractCrudController
      */
     public function revokeRealmSigningLogBatch(BatchActionDto $batchActionDto): Response
     {
-        $this->realmSigningLogHelper->revokeBatch($batchActionDto->getEntityIds());
+        if (!$this->isCsrfTokenValid(self::BATCH_REVOKE_TOKEN, $batchActionDto->getCsrfToken())) {
+            throw $this->createAccessDeniedException('Invalid CSRF token');
+        }
+
+        // Check every account before revoking any: realm admins may only
+        // revoke accounts of their own realms
+        $entities = [];
+        foreach ($batchActionDto->getEntityIds() as $id) {
+            $entity = $this->realmSigningLogRepository->find((int) $id);
+            if ($entity === null) {
+                continue;
+            }
+
+            $this->denyAccessUnlessGranted('edit', $entity);
+            $entities[] = $entity;
+        }
+
+        $this->realmSigningLogHelper->revokeBatch($entities);
 
         return $this->redirect($batchActionDto->getReferrerUrl());
     }

@@ -13,8 +13,6 @@ namespace App\Controller\Admin\Helper;
 use App\Entity\RealmSigningLog;
 use App\Repository\RealmSigningLogRepository;
 
-use function end;
-
 class RealmSigningLogHelper
 {
     public function __construct(private readonly RealmSigningLogRepository $realmSigningLogRepository)
@@ -26,12 +24,13 @@ class RealmSigningLogHelper
         $this->realmSigningLogRepository->revoke($realmSigningLog, true);
     }
 
-    /** @param array<int> $ids > */
-    public function revokeBatch(array $ids): void
+    /** @param array<RealmSigningLog> $realmSigningLogs */
+    public function revokeBatch(array $realmSigningLogs): void
     {
-        $lastId = end($ids);
-        foreach ($ids as $id) {
-            $this->realmSigningLogRepository->revokeById((int) $id, $lastId === $id);
+        foreach ($realmSigningLogs as $realmSigningLog) {
+            $this->realmSigningLogRepository->revoke($realmSigningLog);
         }
+
+        $this->realmSigningLogRepository->flush();
     }
 }

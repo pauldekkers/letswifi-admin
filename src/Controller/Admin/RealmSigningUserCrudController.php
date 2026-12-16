@@ -36,15 +36,21 @@ use EasyCorp\Bundle\EasyAdminBundle\Filter\ChoiceFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\DateTimeFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\NumericFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\TextFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Exception;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 class RealmSigningUserCrudController extends AbstractCrudController
 {
+    private const REVOKE_TOKEN = 'revoke-realm-signing-user';
+
     public function __construct(
         private readonly RealmHelper $realmHelper,
         private readonly RealmSigningUserHelper $realmSigningUserHelper,
         protected readonly IndexQueryBuilderHelper $indexQueryBuilderHelper,
+        private readonly AdminUrlGenerator $adminUrlGenerator,
+        private readonly CsrfTokenManagerInterface $csrfTokenManager,
     ) {
     }
 
@@ -58,7 +64,9 @@ class RealmSigningUserCrudController extends AbstractCrudController
         return $crud
             ->setPaginatorUseOutputWalkers(true)
             ->setPaginatorFetchJoinCollection(true)
-            ->setEntityPermission('ROLE_ADMIN')
+            // Checked per row by RealmSigningUserVoter: realm admins only
+            // see users of their own realms
+            ->setEntityPermission('edit')
             ->setDefaultSort(['lastValid' => 'DESC'])
             ->setPageTitle('index', 'User views');
     }
@@ -99,7 +107,15 @@ class RealmSigningUserCrudController extends AbstractCrudController
     public function configureActions(Actions $actions): Actions
     {
         $revoke = Action::new('revoke', 'Revoke')
-            ->linkToCrudAction('revokeRealmSigningUser')
+            // A link with a CSRF token, so another site cannot make an
+            // admin's browser revoke accounts
+            ->linkToUrl(fn (RealmSigningUser $entity): string => $this->adminUrlGenerator
+                ->unsetAll()
+                ->setController(self::class)
+                ->setAction('revokeRealmSigningUser')
+                ->setEntityId($entity->getRequester())
+                ->set('csrfToken', $this->csrfTokenManager->getToken(self::REVOKE_TOKEN)->getValue())
+                ->generateUrl())
             ->addCssClass('confirm-action')
             ->setHtmlAttributes([
                 'data-bs-toggle' => 'modal',
@@ -154,6 +170,10 @@ class RealmSigningUserCrudController extends AbstractCrudController
      */
     public function revokeRealmSigningUser(AdminContext $context): Response
     {
+        if (!$this->isCsrfTokenValid(self::REVOKE_TOKEN, (string) $context->getRequest()->query->get('csrfToken'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token');
+        }
+
         $entity = $context->getEntity()->getInstance();
         $this->denyAccessUnlessGranted('edit', $entity);
 

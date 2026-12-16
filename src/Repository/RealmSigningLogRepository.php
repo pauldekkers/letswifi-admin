@@ -76,14 +76,9 @@ class RealmSigningLogRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
-    public function revokeById(int $id, bool $flush = false): void
+    public function flush(): void
     {
-        $entity = $this->find($id);
-        if ($entity === null) {
-            return;
-        }
-
-        $this->revoke($entity, $flush);
+        $this->getEntityManager()->flush();
     }
 
     /** @return array<RealmSigningLog> */
