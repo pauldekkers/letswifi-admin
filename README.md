@@ -116,11 +116,14 @@ every query on the view fails with `1045 Access denied` and the "User
 accounts" page shows an internal error, while the rest of the application
 works. Migration `Version20261215120000` recreates the view with
 `SQL SECURITY INVOKER`, so it runs with the rights of the user querying it.
-If the application's database user is not allowed to create views, run this
-once as a database administrator:
+Migration `Version20261216120000` adds the column `id` (realm, `:` and
+requester), so someone with accounts in more than one realm is shown, and
+revoked, per realm. If the application's database user is not allowed to
+create views, run this once as a database administrator:
 ```sql
 CREATE OR REPLACE SQL SECURITY INVOKER VIEW realm_signing_user AS
-  SELECT requester, realm, COUNT(sub) AS accounts, COUNT(revoked) AS closed_accounts,
+  SELECT CONCAT(realm, ':', requester) AS id,
+         requester, realm, COUNT(sub) AS accounts, COUNT(revoked) AS closed_accounts,
          MIN(issued) AS first_issued, MAX(expires) AS last_valid
   FROM realm_signing_log GROUP BY requester, realm;
 ```

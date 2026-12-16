@@ -18,7 +18,11 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: RealmSigningUserRepository::class)]
 class RealmSigningUser
 {
+    /** Realm, ':' and requester: one requester can have accounts in several realms */
     #[ORM\Id]
+    #[ORM\Column(length: 383)]
+    private string $id;
+
     #[ORM\Column(length: 255)]
     private string $requester;
 
@@ -37,6 +41,11 @@ class RealmSigningUser
 
     #[ORM\Column(type: Types::DATETIME_MUTABLE)]
     private DateTimeInterface $lastValid;
+
+    public function getId(): string
+    {
+        return $this->id;
+    }
 
     public function getRequester(): string
     {

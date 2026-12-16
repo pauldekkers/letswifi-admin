@@ -15,6 +15,7 @@ use App\Controller\Admin\Helper\RealmHelper;
 use App\Controller\Admin\Helper\RealmSigningUserHelper;
 use App\Entity\Contact;
 use App\Entity\RealmSigningUser;
+use App\Repository\RealmSigningUserRepository;
 use Doctrine\ORM\QueryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
@@ -51,6 +52,7 @@ class RealmSigningUserCrudController extends AbstractCrudController
         protected readonly IndexQueryBuilderHelper $indexQueryBuilderHelper,
         private readonly AdminUrlGenerator $adminUrlGenerator,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
+        private readonly RealmSigningUserRepository $realmSigningUserRepository,
     ) {
     }
 
@@ -63,7 +65,9 @@ class RealmSigningUserCrudController extends AbstractCrudController
     {
         return $crud
             ->setPaginatorUseOutputWalkers(true)
-            ->setPaginatorFetchJoinCollection(true)
+            // No to-many joins, so one query per page is enough; fetching
+            // the page by id first would compute the whole view again
+            ->setPaginatorFetchJoinCollection(false)
             // Checked per row by RealmSigningUserVoter: realm admins only
             // see users of their own realms
             ->setEntityPermission('edit')
@@ -113,7 +117,10 @@ class RealmSigningUserCrudController extends AbstractCrudController
                 ->unsetAll()
                 ->setController(self::class)
                 ->setAction('revokeRealmSigningUser')
-                ->setEntityId($entity->getRequester())
+                // Requester and realm instead of the id: finding a row of the
+                // view by its id (a CONCAT) means computing the whole view
+                ->set('requester', $entity->getRequester())
+                ->set('realm', $entity->getRealm()->getRealm())
                 ->set('csrfToken', $this->csrfTokenManager->getToken(self::REVOKE_TOKEN)->getValue())
                 ->generateUrl())
             ->addCssClass('confirm-action')
@@ -174,7 +181,14 @@ class RealmSigningUserCrudController extends AbstractCrudController
             throw $this->createAccessDeniedException('Invalid CSRF token');
         }
 
-        $entity = $context->getEntity()->getInstance();
+        $entity = $this->realmSigningUserRepository->findOneBy([
+            'requester' => (string) $context->getRequest()->query->get('requester'),
+            'realm' => (string) $context->getRequest()->query->get('realm'),
+        ]);
+        if ($entity === null) {
+            throw $this->createNotFoundException();
+        }
+
         $this->denyAccessUnlessGranted('edit', $entity);
 
         $this->realmSigningUserHelper->revoke($entity);
